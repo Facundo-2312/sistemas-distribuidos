@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>CRUD</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <div class="container">
+
+    <h1>Gestión</h1>
+
+    <section class="form-section">
+      <h3>Crear / Actualizar</h3>
+
+      <input id="id" placeholder="ID (solo para actualizar)">
+      <input id="name" placeholder="Nombre">
+      <input id="role" placeholder="Cargo">
+      <input id="email" placeholder="Correo">
+
+      <div class="btn-group">
+        <button id="createBtn" class="btn primary">Crear</button>
+        <button id="updateBtn" class="btn warn">Actualizar</button>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <h3>Listado de empleados</h3>
+      <button id="loadBtn" class="btn">Cargar lista</button>
+
+      <table id="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Cargo</th>
+            <th>Correo</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+<script>
+const API = '/api/employees';
+
+async function load() {
+  const res = await fetch(API);
+  const data = await res.json();
+  const tbody = document.querySelector('#table tbody');
+  tbody.innerHTML = '';
+
+  data.forEach(e => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${e.id}</td>
+      <td>${e.name}</td>
+      <td>${e.role}</td>
+      <td>${e.email}</td>
+      <td>
+        <button onclick="del(${e.id})" class="btn danger">Eliminar</button>
+        <button onclick="fill(${e.id}, '${escapeHtml(e.name)}', '${escapeHtml(e.role)}', '${escapeHtml(e.email)}')" class="btn small">Editar</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(s) {
+  return s ? s.replace(/'/g, "\\'").replace(/"/g, "&quot;") : '';
+}
+
+async function create() {
+  const name = document.getElementById('name').value;
+  const role = document.getElementById('role').value;
+  const email = document.getElementById('email').value;
+
+  await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, role, email })
+  });
+
+  load();
+}
+
+async function update() {
+  const id = document.getElementById('id').value;
+  if (!id) { alert('Por favor, ingresa un ID.'); return; }
+
+  const name = document.getElementById('name').value;
+  const role = document.getElementById('role').value;
+  const email = document.getElementById('email').value;
+
+  await fetch(API + '/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, role, email })
+  });
+
+  load();
+}
+
+async function del(id) {
+  if (!confirm(`¿Eliminar el empleado con ID ${id}?`)) return;
+
+  await fetch(API + '/' + id, { method: 'DELETE' });
+  load();
+}
+
+function fill(id, name, role, email) {
+  document.getElementById('id').value = id;
+  document.getElementById('name').value = name;
+  document.getElementById('role').value = role;
+  document.getElementById('email').value = email;
+}
+
+document.getElementById('loadBtn').addEventListener('click', load);
+document.getElementById('createBtn').addEventListener('click', create);
+document.getElementById('updateBtn').addEventListener('click', update);
+
+load();
+</script>
+
+</body>
+</html>
